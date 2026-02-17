@@ -66,8 +66,61 @@ function draw() {
   cam.clampToWorld(level.w, level.h);
 
   // --- draw ---
+  // Set dynamic background color based on player progress
+  const bgColor = level.getBackgroundColor(player.x);
+  background(bgColor);
+
   cam.begin();
-  level.drawWorld();
+  // Draw environment details
+  level.drawEnvironment(player.x, cam.x, width, height);
+
+  // Draw platforms with dynamic coloring based on phase
+  push();
+  rectMode(CORNER);
+  noStroke();
+
+  const phase1End = level.w / 4;
+  const phase2End = (level.w * 2) / 4;
+  const phase3End = (level.w * 3) / 4;
+
+  for (const p of level.platforms) {
+    // Determine color based on platform position
+    let platformColor;
+    if (p.x < phase1End) {
+      platformColor = level.grassColor;
+    } else if (p.x < phase2End) {
+      platformColor = level.deadGrassColor;
+    } else if (p.x < phase3End) {
+      platformColor = level.rockColor;
+    } else {
+      platformColor = level.moonColor;
+    }
+    fill(platformColor);
+    rect(p.x, p.y, p.w, p.h);
+
+    // Draw spikes on phase 3 and 4 platforms with organic variation
+    if (p.x >= phase2End) {
+      stroke(80, 80, 80);
+      strokeWeight(1.5);
+      fill(100, 100, 100);
+
+      const spikeHeight = 8;
+      // Organic spike distribution - not every platform, not regular spacing
+      for (let sx = p.x + 3; sx < p.x + p.w; sx += 1) {
+        const spikeNoise = noise(sx * 0.02, p.y * 0.01);
+        if (spikeNoise > 0.65) {
+          const spikeVariation = spikeNoise * 10;
+          const spikeHeightVar = spikeHeight + (spikeNoise - 0.65) * 8;
+          triangle(sx - 2, p.y, sx + 2, p.y, sx, p.y - spikeHeightVar);
+        }
+      }
+    }
+  }
+  pop();
+
+  // Draw grass on platforms
+  level.drawGrassOnPlatforms(level.platforms);
+
   player.draw(level.theme.blob);
   cam.end();
 
