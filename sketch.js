@@ -85,16 +85,7 @@ function draw() {
 
   for (const p of level.platforms) {
     // Determine color based on platform position
-    let platformColor;
-    if (p.x < phase1End) {
-      platformColor = level.grassColor;
-    } else if (p.x < phase2End) {
-      platformColor = level.deadGrassColor;
-    } else if (p.x < phase3End) {
-      platformColor = level.rockColor;
-    } else {
-      platformColor = level.moonColor;
-    }
+    const platformColor = level.getPlatformColorAtX(p.x + p.w * 0.5);
     fill(platformColor);
     rect(p.x, p.y, p.w, p.h);
 

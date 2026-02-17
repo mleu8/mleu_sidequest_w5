@@ -35,7 +35,7 @@ class WorldLevel {
 
     // Platform theme colors for each phase
     this.grassColor = color(76, 175, 80); // Green grass
-    this.deadGrassColor = color(184, 134, 11); // Brown/tan dead grass
+    this.deadGrassColor = color(34, 90, 34); // Dark green grass
     this.rockColor = color(120, 120, 120); // Cave rock (lighter)
     this.moonColor = color(70, 70, 70); // Deep cave (darker gray)
   }
@@ -85,13 +85,42 @@ class WorldLevel {
     }
   }
 
-  drawGrassOnPlatforms(platforms) {
-    // Draw grass only on platforms in phase 1
+  getPlatformColorAtX(x) {
     const phase1End = this.w / 4;
+    const phase2End = (this.w * 2) / 4;
+    const phase3End = (this.w * 3) / 4;
+    const blend = this.w * 0.04;
+
+    if (x < phase1End - blend) return this.grassColor;
+    if (x < phase1End + blend) {
+      const t = (x - (phase1End - blend)) / (2 * blend);
+      return lerpColor(this.grassColor, this.deadGrassColor, t);
+    }
+    if (x < phase2End - blend) return this.deadGrassColor;
+    if (x < phase2End + blend) {
+      const t = (x - (phase2End - blend)) / (2 * blend);
+      return lerpColor(this.deadGrassColor, this.rockColor, t);
+    }
+    if (x < phase3End - blend) return this.rockColor;
+    if (x < phase3End + blend) {
+      const t = (x - (phase3End - blend)) / (2 * blend);
+      return lerpColor(this.rockColor, this.moonColor, t);
+    }
+    return this.moonColor;
+  }
+
+  drawGrassOnPlatforms(platforms) {
+    // Draw grass only on platforms in phase 1 and 2
+    const phase1End = this.w / 4;
+    const phase2End = (this.w * 2) / 4;
 
     for (const p of platforms) {
-      if (p.x < phase1End) {
-        stroke(76, 175, 80);
+      if (p.x < phase2End) {
+        const t = p.x < phase1End
+          ? 0
+          : (p.x - phase1End) / (phase2End - phase1End);
+        const grassStroke = lerpColor(this.grassColor, this.deadGrassColor, t);
+        stroke(grassStroke);
         strokeWeight(1);
 
         // Draw grass blades on top of platform - shorter and only on platforms
@@ -125,21 +154,43 @@ class WorldLevel {
     const phase1End = this.w / 4;
     const phase2End = (this.w * 2) / 4;
     const phase3End = (this.w * 3) / 4;
+    const blend = this.w * 0.04;
 
     push();
-    if (playerX < phase1End) {
-      // Phase 1: Sunset with grass and sun
+    if (playerX < phase1End - blend) {
       this.drawPhase1Environment(camX, viewW, viewH, playerX);
-    } else if (playerX < phase2End) {
-      // Phase 2: Dusk with dying grass and flowers
+    } else if (playerX < phase1End + blend) {
+      const t = (playerX - (phase1End - blend)) / (2 * blend);
+      this.drawWithAlpha(1 - t, () =>
+        this.drawPhase1Environment(camX, viewW, viewH, playerX),
+      );
+      this.drawWithAlpha(t, () =>
+        this.drawPhase2Environment(camX, viewW, viewH, playerX),
+      );
+    } else if (playerX < phase2End - blend) {
       this.drawPhase2Environment(camX, viewW, viewH, playerX);
-    } else if (playerX < phase3End) {
-      // Phase 3: Cave entrance with stalactites
+    } else if (playerX < phase2End + blend) {
+      const t = (playerX - (phase2End - blend)) / (2 * blend);
+      this.drawWithAlpha(1 - t, () =>
+        this.drawPhase2Environment(camX, viewW, viewH, playerX),
+      );
+      this.drawWithAlpha(t, () => this.drawPhase3Environment(camX, viewW, viewH));
+    } else if (playerX < phase3End - blend) {
       this.drawPhase3Environment(camX, viewW, viewH);
+    } else if (playerX < phase3End + blend) {
+      const t = (playerX - (phase3End - blend)) / (2 * blend);
+      this.drawWithAlpha(1 - t, () => this.drawPhase3Environment(camX, viewW, viewH));
+      this.drawWithAlpha(t, () => this.drawPhase4Environment(camX, viewW, viewH));
     } else {
-      // Phase 4: Deep scary cave
       this.drawPhase4Environment(camX, viewW, viewH);
     }
+    pop();
+  }
+
+  drawWithAlpha(alpha, drawFn) {
+    push();
+    drawingContext.globalAlpha = alpha;
+    drawFn();
     pop();
   }
 
